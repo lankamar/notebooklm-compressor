@@ -9,19 +9,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pathlib import Path
 
+from compresion import OUTPUT_DIR, comando_ffmpeg, ruta_salida
+
 app = FastAPI(title="NotebookLM Audio Compressor")
 
-# Configure CORS
+# Solo la extensión puede llamar al servidor desde el navegador: ninguna página web.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origin_regex=r"chrome-extension://[a-p]{32}",
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
-
-OUTPUT_DIR = Path.home() / "Documents" / "NotebookLM_Audio"
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Global dictionary to track job progress
 jobs = {}
@@ -38,22 +36,14 @@ def process_video_sync(input_path: str, output_path: str, job_id: str):
     jobs[job_id]["status"] = "processing"
     jobs[job_id]["progress"] = 0
 
-    ffmpeg_cmd = [
-        "ffmpeg",
-        "-i", input_path,
-        "-ac", "1",
-        "-ar", "16000",
-        "-c:a", "libmp3lame",
-        "-b:a", "32k",
-        "-y", 
-        output_path
-    ]
+    ffmpeg_cmd = comando_ffmpeg(input_path, output_path)
 
     try:
         # Use simple subprocess redirection
         process = subprocess.Popen(
             ffmpeg_cmd,
-            stdout=subprocess.PIPE,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             universal_newlines=True
         )
@@ -111,16 +101,17 @@ async def start_compression(background_tasks: BackgroundTasks, file: UploadFile 
     job_id = str(uuid.uuid4())
     jobs[job_id] = {"status": "uploading", "progress": 0, "result": None, "error": None}
 
-    base_name = os.path.splitext(file.filename)[0]
-    output_filename = f"{base_name}_comprimido.mp3"
-    output_path = OUTPUT_DIR / output_filename
-    
-    # Save the huge file securely to a temp path
-    fd, temp_input_path = tempfile.mkstemp(suffix=os.path.splitext(file.filename)[1])
+    output_path = ruta_salida(file.filename)
+    output_filename = output_path.name
+
+    # El archivo subido se copia a un temporal que se borra al terminar.
+    fd, temp_input_path = tempfile.mkstemp(suffix=".entrada")
     try:
         with os.fdopen(fd, 'wb') as temp_file:
             shutil.copyfileobj(file.file, temp_file)
-    except Exception as e:
+    except Exception:
+        os.remove(temp_input_path)
+        jobs.pop(job_id, None)
         raise HTTPException(status_code=500, detail="Error al escribir archivo temporal")
     finally:
         file.file.close()

@@ -1,60 +1,63 @@
-# NotebookLM Media Compressor 🚀
+# NotebookLM Compressor
 
-A highly efficient, privacy-first, local audio and video compressor designed specifically to bypass NotebookLM's file size limits without sacrificing AI transcription quality.
+Convierte videos y audios largos, como clases grabadas o webinars, en un **MP3 liviano de solo voz** para subirlo a NotebookLM. Todo pasa en tu computadora: el archivo no se sube a ningún servicio de terceros.
 
-## The Problem
-Google's NotebookLM is an incredible AI tool, but it has a strict **200MB limit** per source. Uploading hours of high-quality video or audio directly is impossible, and using cloud converters is slow, compromises privacy, and often fails due to browser memory crashes.
+## El problema
 
-## The Solution
-This project provides a **100% local, ultra-fast compression pipeline** that runs on your own hardware. By intelligently downsampling media to the exact specifications optimized for Whisper and modern AI voice models (16kHz, Mono, 32kbps), it achieves massive file size reductions.
+NotebookLM acepta como fuente archivos de hasta **200 MB o 500.000 palabras**, lo que ocurra primero ([ayuda oficial](https://support.google.com/notebooklm/answer/16215270)). Una clase grabada en video de dos o tres horas suele pesar más de 1 GB. Los conversores en línea obligan a subir el material a un tercero, y abrir archivos tan grandes en el navegador suele colgar la pestaña.
 
-### 📈 Real-World Performance Metrics
-In our stress tests, the compressor achieved:
-- **Original File:** `1.57 GB` Educational `.mp4` Video (Duration: 2h 40m).
-- **Compressed Output:** `~38.0 MB` `.mp3` Audio (Easily fits NotebookLM's 200MB limit).
-- **Processing Time:** `~5 minutes` (Processed 100% locally).
-- **Quality:** Superior transcription accuracy. By pre-processing the audio to 16kHz (the native frequency for most LLM voice models), the AI avoids on-the-fly downsampling errors, resulting in near-perfect text extraction.
+## Qué hace
 
----
+Extrae solo el audio y lo convierte con [FFmpeg](https://ffmpeg.org/) a **MP3 mono, 16 kHz, 32 kbps** (`-vn -ac 1 -ar 16000 -b:a 32k`). A ese ritmo, una hora de audio ocupa unos 14 MB, así que una clase de varias horas entra cómoda en el límite de 200 MB. La pista de video se descarta: el resultado sirve para que NotebookLM transcriba la voz, no para ver la clase.
 
-## 🏗️ Architecture
+Hay dos formas de usarlo:
 
-The project consists of two highly optimized components to prevent browser memory exhaustion (Chrome tabs crashing on >2GB files):
+1. **Extensión de Chrome + servidor local.** El servidor (FastAPI, en `127.0.0.1:8000`) recibe el archivo desde la extensión, corre FFmpeg y muestra el progreso. El resultado se guarda en `Documentos/NotebookLM_Audio` y se puede descargar desde la extensión.
+2. **Clic derecho en Windows**, sobre cualquier archivo de audio o video: «Comprimir para NotebookLM».
 
-1. **Python FastAPI Backend (The Engine):** 
-   A lightweight local server that receives files via streaming directly to the hard drive, avoiding RAM saturation. It dispatches asynchronous FFmpeg background tasks to compress the media.
+## Privacidad
 
-2. **Chrome Extension (The UI):** 
-   A sleek, modern Glassmorphism interface. It uses `FormData` and `fetch` to stream files to the backend efficiently. Features real-time FFmpeg progress polling and native Chrome "Save As" dialogues.
+- El archivo viaja solo entre la extensión y el servidor de tu propia máquina (`127.0.0.1`).
+- El servidor acepta pedidos únicamente de extensiones de Chrome: una página web abierta en el navegador no puede usarlo.
+- Lo único que se descarga de internet es la tipografía de la interfaz (Google Fonts).
 
----
+## Instalación
 
-## ⚙️ Installation & Usage
+Requisitos: Python 3.10 o superior y FFmpeg en el PATH.
 
-### 1. Prerequisites
-- Python 3.8+
-- [FFmpeg](https://ffmpeg.org/download.html) installed and added to your system's PATH.
-
-### 2. Start the Backend Server
 ```bash
 cd backend
 pip install -r requirements.txt
-uvicorn server:app --reload
+uvicorn server:app --host 127.0.0.1 --port 8000
 ```
-*The server will start on `http://127.0.0.1:8000`.*
 
-### 3. Install the Chrome Extension
-1. Open Google Chrome and navigate to `chrome://extensions/`.
-2. Enable **Developer mode** (top right corner).
-3. Click **Load unpacked** and select the `extension` folder from this repository.
+**Extensión:** en `chrome://extensions`, activá el modo de desarrollador, tocá «Cargar descomprimida» y elegí la carpeta `extension`.
 
-### 4. (Bonus) Windows Native Right-Click Integration
-Want to compress files without even opening Chrome?
-1. Edit the paths inside `install_context_menu.reg` to point to your local installation directory.
-2. Double-click the `.reg` file to add it to your registry.
-3. Now you can right-click any `.mp4` or `.mp3` file in Windows and select **"Comprimir para NotebookLM"**.
+**Botón «Encender servidor» (opcional, Windows):** corré `backend/INSTALAR_CONECTOR_CHROME.bat`. Te va a pedir el ID de la extensión, que aparece en `chrome://extensions`. Lo pide porque Chrome asigna un ID distinto en cada computadora. `APAGAR_SERVIDOR.bat` cierra solo el proceso que escucha en el puerto 8000.
+
+**Clic derecho (opcional, Windows):** en `install_context_menu.reg`, reemplazá `C:\\RUTA\\notebooklm-compressor` por tu carpeta y abrí el archivo. La entrada aparece solo en archivos de audio y video, y solo para tu usuario.
+
+## Estado y límites
+
+- Se probó en Linux con pruebas automáticas (`backend/tests`), que comprimen un audio sintético y verifican el bloqueo a páginas web y los nombres de archivo con rutas. Los scripts `.bat`, `.vbs` y `.reg` son para Windows y no tienen pruebas automáticas.
+- Reducir el peso no evita el otro límite de NotebookLM, el de 500.000 palabras: una grabación muy larga puede superarlo igual.
+- Las versiones anteriores del README atribuían a los 16 kHz una «transcripción superior» y citaban una prueba (de 1,57 GB a 38 MB en 5 minutos). Esa prueba no está documentada en el repositorio. Lo comprobable es que 16 kHz mono conserva la banda de la voz humana y ocupa muy poco.
+- Los archivos de salida no pisan los existentes: si el nombre ya existe, se agrega `_2`, `_3`, etc.
+
+## Historial
+
+- **1.1:**
+  - CORS restringido a extensiones;
+  - nombres de archivo saneados y sin sobrescritura;
+  - se limpia el temporal si falla la escritura;
+  - FFmpeg sin video (`-vn`) y sin bloqueo de la salida estándar;
+  - el menú contextual solo aparece en archivos de audio y video;
+  - el conector pide el ID de la extensión;
+  - el apagado cierra solo el servidor;
+  - se quitaron rutas personales y bytecode;
+  - se agregaron pruebas y CI, y el README pasó al español.
+- **1.0:** primera versión.
 
 ---
 
-## 🛡️ Privacy
-**100% Local.** No files are ever uploaded to the cloud. Your data remains entirely on your machine.
+*Investigación de Marcelo, basada en evidencia y a la espera de la revisión de sus pares.*

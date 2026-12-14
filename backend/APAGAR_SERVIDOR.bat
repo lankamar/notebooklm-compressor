@@ -1,6 +1,5 @@
 @echo off
-echo Apagando todos los servidores uvicorn...
-taskkill /F /IM uvicorn.exe /T
-taskkill /F /IM python.exe /FI "WINDOWTITLE eq uvicorn" /T
+echo Apagando el servidor del compresor (puerto 8000)...
+for /f "tokens=5" %%p in ('netstat -ano ^| findstr /r /c:"127.0.0.1:8000 .*LISTENING"') do taskkill /F /PID %%p
 echo Listo.
 pause

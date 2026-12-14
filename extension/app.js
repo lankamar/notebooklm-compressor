@@ -110,6 +110,8 @@ startServerBtn.addEventListener('click', () => {
         );
     } catch (err) {
         console.error("Native Messaging Error", err);
+        startServerBtn.disabled = false;
+        startServerBtn.innerText = '⚙️ Pre-Instalación del Conector';
     }
 });
 

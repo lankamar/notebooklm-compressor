@@ -1,8 +1,19 @@
 Windows Registry Editor Version 5.00
 
-[HKEY_CLASSES_ROOT\*\shell\CompressForNotebookLM]
+; Agrega «Comprimir para NotebookLM» al clic derecho de archivos de AUDIO y VIDEO
+; (no de todos los archivos). Antes de usarlo, reemplazá C:\\RUTA\\notebooklm-compressor
+; por la carpeta donde descargaste este repositorio, con barras dobles.
+
+[HKEY_CURRENT_USER\Software\Classes\SystemFileAssociations\video\shell\CompressForNotebookLM]
 @="Comprimir para NotebookLM"
 "Icon"="shell32.dll,116"
 
-[HKEY_CLASSES_ROOT\*\shell\CompressForNotebookLM\command]
-@="cmd.exe /c python \"C:\\Users\\Teresa\\.gemini\\antigravity\\scratch\\notebooklm-compressor\\backend\\context_menu_script.py\" \"%1\""
+[HKEY_CURRENT_USER\Software\Classes\SystemFileAssociations\video\shell\CompressForNotebookLM\command]
+@="cmd.exe /c python \"C:\\RUTA\\notebooklm-compressor\\backend\\context_menu_script.py\" \"%1\""
+
+[HKEY_CURRENT_USER\Software\Classes\SystemFileAssociations\audio\shell\CompressForNotebookLM]
+@="Comprimir para NotebookLM"
+"Icon"="shell32.dll,116"
+
+[HKEY_CURRENT_USER\Software\Classes\SystemFileAssociations\audio\shell\CompressForNotebookLM\command]
+@="cmd.exe /c python \"C:\\RUTA\\notebooklm-compressor\\backend\\context_menu_script.py\" \"%1\""

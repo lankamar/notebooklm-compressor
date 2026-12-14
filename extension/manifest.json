@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "NotebookLM Compressor",
-  "version": "1.0",
-  "description": "Local, privacy-first audio and video compressor for NotebookLM.",
+  "version": "1.1",
+  "description": "Convierte audio y video en un MP3 liviano de voz para NotebookLM, en tu propia computadora.",
   "icons": {
     "16": "icon16.png",
     "48": "icon48.png",

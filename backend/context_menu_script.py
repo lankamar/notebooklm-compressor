@@ -3,9 +3,8 @@ import os
 import subprocess
 from pathlib import Path
 
-# Provide absolute paths to avoid issues when running from arbitrary folders
-OUTPUT_DIR = Path.home() / "Documents" / "NotebookLM_Audio"
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from compresion import comando_ffmpeg, ruta_salida
 
 def compress_file(input_path):
     if not os.path.exists(input_path):
@@ -14,9 +13,7 @@ def compress_file(input_path):
         return
 
     file_name = os.path.basename(input_path)
-    base_name = os.path.splitext(file_name)[0]
-    output_filename = f"{base_name}_compressed_16kHz.mp3"
-    output_path = OUTPUT_DIR / output_filename
+    output_path = ruta_salida(file_name)
     
     print("=" * 50)
     print(f"  NotebookLM Compressor  ")
@@ -25,16 +22,7 @@ def compress_file(input_path):
     print(f"Destination: {output_path}")
     print("\nCompressing... Please wait (this window will close when finished).\n")
     
-    ffmpeg_cmd = [
-        "ffmpeg",
-        "-i", input_path,
-        "-ac", "1",
-        "-ar", "16000",
-        "-c:a", "libmp3lame",
-        "-b:a", "32k",
-        "-y", 
-        str(output_path)
-    ]
+    ffmpeg_cmd = comando_ffmpeg(input_path, str(output_path))
 
     try:
         # Run FFmpeg and wait for completion
